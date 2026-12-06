@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIAW TRADE - Investasi</title>
+<style>
+:root{--bg:#0b0e14;--card:#151b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--green:#238636;--red:#da3633;--accent:#1f6feb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding-bottom:70px}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:15px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:18px;color:#58a6ff}
+.container{max-width:480px;margin:auto;padding:15px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:15px}
+.balance-title{font-size:12px;color:var(--muted)}
+.balance-amount{font-size:28px;font-weight:700;margin:5px 0;transition: color 0.3s ease;}
+.asset-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.asset-row:last-child{border-bottom:none}
+.asset-name{font-weight:600}.asset-price{font-size:14px;color:var(--muted)}
+.price-tag{font-size:16px;font-weight:700}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.btn{width:100%;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;color:white;margin-top:8px}
+.btn-buy{background:var(--green)}.btn-sell{background:var(--red)}
+.btn-withdraw{background:#30363d;border:1px solid var(--border)}
+.btn-withdraw:hover{background:#3c444d}
+.btn-group{display:flex;gap:10px;margin-top:8px}
+.btn-group .btn{margin-top:0}
+input{width:100%;background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:12px;color:white;font-size:16px;margin:8px 0;outline:none}
+input:focus{border-color:var(--accent)}
+.nav{display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--border);position:fixed;bottom:0;left:0;right:0;padding:10px;z-index:100}
+.nav-btn{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer}
+.nav-btn.active{color:var(--accent)}
+.hidden{display:none!important}
+.notice{font-size:12px;margin-top:8px;padding:10px;border-radius:8px}
+.notice.error{background:#4a1d2a;color:#ffe0e5;border:1px solid #a94b60}
+.notice.success{background:#064a37;color:#cffff0;border:1px solid #10d78a}
+.auth-container{max-width:400px;margin:10vh auto;padding:15px}
+.linkbtn{background:transparent;color:#58a6ff;border:0;cursor:pointer;font-size:14px;padding:5px;width:100%;margin-top:10px;text-align:center}
+
+/* CSS Indikator, Diagram Balok Naik Turun, & Grafik Gunung */
+.flash-up { color: #3fb950 !important; }
+.flash-down { color: #f85149 !important; }
+.pnl-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 6px; margin-bottom: 8px; }
+.pnl-up { background: rgba(35, 134, 54, 0.2); color: #3fb950; border: 1px solid rgba(35, 134, 54, 0.4); }
+.pnl-down { background: rgba(218, 54, 51, 0.2); color: #f85149; border: 1px solid rgba(218, 54, 51, 0.4); }
+.market-indicator { display: flex; align-items: center; justify-content: space-between; background: #0d1117; border: 1px solid var(--border); padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Diagram Balok Naik Turun (Bar Indicator) */
+.trend-bars-container { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.trend-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
+.t-bar { width: 6px; border-radius: 2px; transition: height 0.3s ease; }
+
+.chart-container { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 15px; }
+.mountain-chart { width: 100%; height: 110px; display: block; }
+</style>
+</head>
+<body>
+
+<!-- HALAMAN LOGIN / REGISTER -->
+<div id="authScreen" class="auth-container">
+  <div class="card">
+    <div style="text-align:center;margin-bottom:15px">
+      <div class="logo" style="font-size:22px">📈 MIAW TRADE</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px">Platform Investasi</div>
+    </div>
+    <h2 id="authTitle" style="margin-top:0;font-size:18px">Masuk ke Akun</h2>
+    
+    <div id="nameGroup" class="hidden">
+      <label style="font-size:13px;color:var(--muted)">Nama Lengkap</label>
+      <input type="text" id="regName" placeholder="Nama Anda">
+    </div>
+
+    <label style="font-size:13px;color:var(--muted)">Email</label>
+    <input type="email" id="authEmail" placeholder="nama@email.com">
+
+    <label style="font-size:13px;color:var(--muted)">Password</label>
+    <input type="password" id="authPassword" placeholder="Minimal 6 karakter">
+
+    <button class="btn" style="background:var(--accent)" id="authActionBtn" onclick="handleAuth()">Masuk</button>
+    <button class="linkbtn" id="toggleAuthBtn" onclick="toggleAuthMode()">Belum punya akun? silakan daftar</button>
+    
+    <div id="authMsg"></div>
+  </div>
+</div>
+
+<!-- APLIKASI UTAMA -->
+<div id="appScreen" class="hidden">
+  <div class="header">
+    <div class="logo">📈 MIAW TRADE</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:12px;color:var(--muted)" id="userGreeting">Halo</span>
+      <button onclick="logout()" style="background:#21262d;border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:11px">Keluar</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- HALAMAN PORTFOLIO -->
+    <div id="tab-portfolio">
+      <div class="card">
+        <div class="balance-title">TOTAL SALDO VIRTUAL & ASET</div>
+        <div class="balance-amount" id="totalPortfolio">Rp 0</div>
+        <div id="pnlIndicator" class="pnl-badge pnl-up">▲ Rp 0 (0.00%)</div>
+        <div style="font-size:13px;color:var(--muted)">Kas Tersedia: <span id="cashBalance" style="color:var(--text);font-weight:600">Rp 0</span></div>
+      </div>
+
+      <!-- KELOLA SALDO (DEPOSIT & WITHDRAW) -->
+      <div class="card">
+        <h3 style="margin-top:0;font-size:16px">Kelola Saldo (Deposit & Withdraw)</h3>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Minimal transaksi Deposit & Withdraw adalah Rp 50.000.</div>
+        <input type="number" id="walletAmount" min="50000" step="10000" placeholder="Minimal 50000" value="50000">
+        <div class="btn-group">
+          <button class="btn" style="background:var(--accent)" onclick="depositDemo()">Deposit</button>
+          <button class="btn btn-withdraw" onclick="withdrawDemo()">Withdraw</button>
+        </div>
+        <div id="walletMsg" style="font-size:12px;margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;font-size:16px">Aset Milik Anda</h3>
+        <div id="myAssetsList"><div style="color:var(--muted);text-align:center;padding:10px">Belum ada aset dibeli.</div></div>
+      </div>
+    </div>
+
+    <!-- HALAMAN PASAR / MARKET -->
+    <div id="tab-market" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;font-size:16px">Daftar Pasar Aset (Simulasi)</h3>
+        
+        <div class="market-indicator">
+          <div>
+            <div style="font-size:11px;color:var(--muted)">SENTIMEN PASAR</div>
+            <div id="marketStatus" style="font-weight:700;font-size:13px">Memuat...</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:var(--muted)">RATA-RATA PERUBAHAN</div>
+            <div id="marketAvgChange" style="font-weight:700;font-size:13px">0.00%</div>
+          </div>
+        </div>
+
+        <div id="marketList"></div>
+      </div>
+    </div>
+
+    <!-- HALAMAN DETAIL / TRANSAKSI -->
+    <div id="tab-trade" class="hidden">
+      <div class="card">
+        <button onclick="switchTab('market')" style="background:none;border:0;color:var(--accent);cursor:pointer;padding:0;margin-bottom:10px">← Kembali ke Pasar</button>
+        <h2 id="tradeAssetName" style="margin:0 0 5px 0">Nama Aset</h2>
+        <div id="tradeAssetPrice" style="font-size:20px;font-weight:700;margin-bottom:10px">Rp 0</div>
+        
+        <!-- DIAGRAM BALOK NAIK TURUN (BAR INDICATOR) -->
+        <div class="trend-bars-container">
+          <div>
+            <div style="font-size:10px;color:var(--muted)">STATUS BALOK TREN</div>
+            <div id="trendStatusText" style="font-size:12px;font-weight:700">Stabil</div>
+          </div>
+          <div class="trend-bars" id="trendBars">
+            <div class="t-bar" style="height: 10px;"></div>
+            <div class="t-bar" style="height: 16px;"></div>
+            <div class="t-bar" style="height: 12px;"></div>
+            <div class="t-bar" style="height: 22px;"></div>
+            <div class="t-bar" style="height: 18px;"></div>
+            <div class="t-bar" style="height: 25px;"></div>
+            <div class="t-bar" style="height: 14px;"></div>
+            <div class="t-bar" style="height: 20px;"></div>
+          </div>
+        </div>
+
+        <!-- GRAFIK GUNUNG (LINE CHART) -->
+        <div class="chart-container">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:5px">GRAFIK PERGERAKAN HARGA</div>
+          <svg id="mountainChart" class="mountain-chart" viewBox="0 0 300 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="mountainGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop id="gradTop" offset="0%" stop-color="var(--accent)" stop-opacity="0.4" />
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <path id="chartArea" d="M0,100 L0,50 Q75,20 150,60 T300,40 L300,100 Z" fill="url(#mountainGradient)" />
+            <path id="chartLine" d="M0,50 Q75,20 150,60 T300,40" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+          </svg>
+        </div>
+
+        <label style="font-size:13px;color:var(--muted)">Jumlah Unit / Koin (Bisa sangat kecil, misal: 0.00001):</label>
+        <input type="number" id="tradeAmount" min="0.000001" step="any" value="0.00001" placeholder="Masukkan jumlah unit">
+        
+        <button class="btn btn-buy" onclick="executeTrade('buy')">Beli (Buy)</button>
+        <button class="btn btn-sell" onclick="executeTrade('sell')">Jual (Sell)</button>
+        <div id="tradeMsg" style="font-size:12px;margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGASI BAWAH -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('portfolio', this)">📊 Portofolio</button>
+    <button class="nav-btn" onclick="switchTab('market', this)">💹 Pasar</button>
+  </div>
+</div>
+
+<script>
+let isRegistering = false;
+let currentUser = localStorage.getItem('miaw_current_user') || null;
+let state = null;
+let lastTotalPortfolio = 0;
+
+let market = [
+  { symbol: 'BTC', name: 'Bitcoin', price: 950000000, change: 2.5 },
+  { symbol: 'ETH', name: 'Ethereum', price: 45000000, change: -1.2 },
+  { symbol: 'GOLD', name: 'Gold Token', price: 1250000, change: 0.8 },
+  { symbol: 'TSLA', name: 'Tesla Mock Stock', price: 3500000, change: 4.1 }
+];
+
+let selectedAsset = null;
+
+function checkSession() {
+  if (currentUser) {
+    let savedState = localStorage.getItem('miaw_state_' + currentUser);
+    if (savedState) {
+      state = JSON.parse(savedState);
+      if (state.totalDeposited === undefined) state.totalDeposited = 10000000;
+    } else {
+      state = { cash: 10000000, totalDeposited: 10000000, holdings: {} };
+    }
+    document.getElementById('userGreeting').textContent = 'Akun: ' + currentUser;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    renderPortfolio();
+    renderMarket();
+  } else {
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('appScreen').classList.add('hidden');
+  }
+}
+
+function toggleAuthMode() {
+  isRegistering = !isRegistering;
+  document.getElementById('authTitle').textContent = isRegistering ? 'Buat Akun Baru' : 'Masuk ke Akun';
+  document.getElementById('authActionBtn').textContent = isRegistering ? 'Daftar' : 'Masuk';
+  document.getElementById('toggleAuthBtn').textContent = isRegistering ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Silakan daftar';
+  document.getElementById('nameGroup').classList.toggle('hidden', !isRegistering);
+  document.getElementById('authMsg').innerHTML = '';
+}
+
+function handleAuth() {
+  let email = document.getElementById('authEmail').value.trim().toLowerCase();
+  let password = document.getElementById('authPassword').value;
+  let msgDiv = document.getElementById('authMsg');
+
+  if (!email || !password || password.length < 6) {
+    msgDiv.className = 'notice error';
+    msgDiv.textContent = 'Email wajib diisi dan password minimal 6 karakter.';
+    return;
+  }
+
+  let usersDb = JSON.parse(localStorage.getItem('miaw_users_db') || '{}');
+
+  if (isRegistering) {
+    let name = document.getElementById('regName').value.trim();
+    if (!name) {
+      msgDiv.className = 'notice error';
+      msgDiv.textContent = 'Nama lengkap wajib diisi untuk pendaftaran.';
+      return;
+    }
+    if (usersDb[email]) {
+      msgDiv.className = 'notice error';
+      msgDiv.textContent = 'Email sudah terdaftar! Silakan langsung masuk.';
+      return;
+    }
+    usersDb[email] = { name, password };
+    localStorage.setItem('miaw_users_db', JSON.stringify(usersDb));
+    
+    let initState = { cash: 10000000, totalDeposited: 10000000, holdings: {} };
+    localStorage.setItem('miaw_state_' + email, JSON.stringify(initState));
+    
+    currentUser = email;
+    localStorage.setItem('miaw_current_user', currentUser);
+    checkSession();
+  } else {
+    if (!usersDb[email] || usersDb[email].password !== password) {
+      msgDiv.className = 'notice error';
+      msgDiv.textContent = 'Email atau password salah!';
+      return;
+    }
+    currentUser = email;
+    localStorage.setItem('miaw_current_user', currentUser);
+    checkSession();
+  }
+}
+
+function logout() {
+  localStorage.removeItem('miaw_current_user');
+  currentUser = null;
+  checkSession();
+}
+
+function saveState() {
+  if (currentUser && state) {
+    localStorage.setItem('miaw_state_' + currentUser, JSON.stringify(state));
+  }
+}
+
+function formatRupiah(num) {
+  return 'Rp ' + num.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+}
+
+setInterval(() => {
+  if (!currentUser) return;
+  market.forEach(asset => {
+    let fluctuation = (Math.random() - 0.44) * 0.12; 
+    asset.price = Math.max(1000, Math.round(asset.price * (1 + fluctuation)));
+    asset.change = Number((asset.change + (fluctuation * 100)).toFixed(2));
+  });
+
+  if (selectedAsset && !document.getElementById('tab-trade').classList.contains('hidden')) {
+    document.getElementById('tradeAssetPrice').textContent = formatRupiah(selectedAsset.price);
+    updateMountainChart();
+    updateTrendBars();
+  }
+
+  renderMarket();
+  renderPortfolio();
+}, 1000);
+
+function updateTrendBars() {
+  let barsContainer = document.getElementById('trendBars');
+  let statusText = document.getElementById('trendStatusText');
+  if (!barsContainer || !selectedAsset) return;
+
+  let bars = barsContainer.querySelectorAll('.t-bar');
+  let isPositive = selectedAsset.change >= 0;
+  let barColor = isPositive ? 'var(--green)' : 'var(--red)';
+
+  statusText.textContent = (isPositive ? '▲ Naik (' : '▼ Turun (') + (isPositive ? '+' : '') + selectedAsset.change + '%)';
+  statusText.className = isPositive ? 'positive' : 'negative';
+
+  bars.forEach(bar => {
+    let randomHeight = Math.floor(8 + Math.random() * 22);
+    bar.style.height = randomHeight + 'px';
+    bar.style.backgroundColor = barColor;
+  });
+}
+
+function updateMountainChart() {
+  let svgLine = document.getElementById('chartLine');
+  let svgArea = document.getElementById('chartArea');
+  let gradTop = document.getElementById('gradTop');
+  if (!svgLine || !svgArea) return;
+
+  let p1 = Math.round(20 + Math.random() * 60);
+  let p2 = Math.round(10 + Math.random() * 70);
+  let p3 = Math.round(15 + Math.random() * 70);
+  let p5 = Math.round(20 + Math.random() * 50);
+
+  let linePath = `M0,${p1} Q75,${p2} 150,${p3} T300,${p5}`;
+  let areaPath = `M0,100 L0,${p1} Q75,${p2} 150,${p3} T300,${p5} L300,100 Z`;
+
+  svgLine.setAttribute('d', linePath);
+  svgArea.setAttribute('d', areaPath);
+
+  if (selectedAsset && selectedAsset.change >= 0) {
+    svgLine.style.stroke = 'var(--green)';
+    gradTop.setAttribute('stop-color', 'var(--green)');
+  } else {
+    svgLine.style.stroke = 'var(--red)';
+    gradTop.setAttribute('stop-color', 'var(--red)');
+  }
+}
+
+function switchTab(tabName, btnElement) {
+  ['portfolio', 'market', 'trade'].forEach(t => {
+    document.getElementById('tab-' + t).classList.add('hidden');
+  });
+  document.getElementById('tab-' + tabName).classList.remove('hidden');
+  
+  if(btnElement) {
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+  
+  if(tabName === 'portfolio') renderPortfolio();
+  if(tabName === 'market') renderMarket();
+}
+
+function depositDemo() {
+  let amountInput = document.getElementById('walletAmount');
+  let msg = document.getElementById('walletMsg');
+  let amount = Number(amountInput.value);
+
+  if(isNaN(amount) || amount < 50000) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = 'Minimal deposit adalah Rp 50.000!';
+    return;
+  }
+
+  state.cash += amount;
+  state.totalDeposited = (state.totalDeposited || 10000000) + amount;
+  saveState();
+  renderPortfolio();
+
+  msg.style.color = 'var(--green)';
+  msg.textContent = `Berhasil deposit saldo sebesar ${formatRupiah(amount)}!`;
+  amountInput.value = '50000';
+}
+
+function withdrawDemo() {
+  let amountInput = document.getElementById('walletAmount');
+  let msg = document.getElementById('walletMsg');
+  let amount = Number(amountInput.value);
+
+  if(isNaN(amount) || amount < 50000) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = 'Minimal withdraw adalah Rp 50.000!';
+    return;
+  }
+
+  if(amount > state.cash) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = 'Saldo Kas Tersedia tidak mencukupi untuk penarikan ini!';
+    return;
+  }
+
+  state.cash -= amount;
+  state.totalDeposited = Math.max(0, (state.totalDeposited || 10000000) - amount);
+  saveState();
+  renderPortfolio();
+
+  msg.style.color = 'var(--green)';
+  msg.textContent = `Berhasil melakukan withdraw sebesar ${formatRupiah(amount)}!`;
+  amountInput.value = '50000';
+}
+
+function renderMarket() {
+  const list = document.getElementById('marketList');
+  list.innerHTML = '';
+  
+  let totalChangeSum = 0;
+  market.forEach(asset => {
+    totalChangeSum += asset.change;
+    let div = document.createElement('div');
+    div.className = 'asset-row';
+    div.innerHTML = `
+      <div>
+        <div class="asset-name">${asset.name} (${asset.symbol})</div>
+        <div class="asset-price">${formatRupiah(asset.price)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="price-tag ${asset.change >= 0 ? 'positive' : 'negative'}">${asset.change >= 0 ? '+' : ''}${asset.change}%</div>
+        <button onclick="openTrade('${asset.symbol}')" style="margin-top:5px;padding:5px 12px;background:var(--accent);border:0;color:white;border-radius:6px;cursor:pointer;font-size:12px">Trade</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  let avgMarketChange = totalChangeSum / market.length;
+  let statusEl = document.getElementById('marketStatus');
+  let avgEl = document.getElementById('marketAvgChange');
+
+  avgEl.textContent = (avgMarketChange >= 0 ? '+' : '') + avgMarketChange.toFixed(2) + '%';
+  avgEl.className = avgMarketChange >= 0 ? 'positive' : 'negative';
+
+  if (avgMarketChange > 0.5) {
+    statusEl.innerHTML = '🐂 Bullish (Naik Cepat)';
+    statusEl.className = 'positive';
+  } else if (avgMarketChange >= 0) {
+    statusEl.innerHTML = '📈 Stabil Positif';
+    statusEl.className = 'positive';
+  } else if (avgMarketChange >= -0.5) {
+    statusEl.innerHTML = '📉 Koreksi Ringan';
+    statusEl.className = 'negative';
+  } else {
+    statusEl.innerHTML = '🐻 Bearish (Turun)';
+    statusEl.className = 'negative';
+  }
+}
+
+function renderPortfolio() {
+  if (!state) return;
+  document.getElementById('cashBalance').textContent = formatRupiah(state.cash);
+  
+  let totalAssetVal = 0;
+  let myDiv = document.getElementById('myAssetsList');
+  myDiv.innerHTML = '';
+  
+  let hasAsset = false;
+  for(let sym in state.holdings) {
+    let qty = state.holdings[sym];
+    if(qty > 0.0000001) {
+      hasAsset = true;
+      let assetData = market.find(m => m.symbol === sym);
+      let currentVal = qty * assetData.price;
+      totalAssetVal += currentVal;
+      
+      let row = document.createElement('div');
+      row.className = 'asset-row';
+      row.innerHTML = `
+        <div>
+          <div class="asset-name">${assetData.name}</div>
+          <div class="asset-price">Kepemilikan: ${Number(qty.toFixed(8))} Unit</div>
+        </div>
+        <div style="text-align:right">
+          <div class="price-tag">${formatRupiah(currentVal)}</div>
+          <button onclick="openTrade('${sym}')" style="margin-top:5px;padding:4px 10px;background:#30363d;border:0;color:white;border-radius:6px;cursor:pointer;font-size:11px">Kelola</button>
+        </div>
+      `;
+      myDiv.appendChild(row);
+    }
+  }
+  
+  if(!hasAsset) {
+    myDiv.innerHTML = '<div style="color:var(--muted);text-align:center;padding:10px">Belum ada aset dibeli. Buka menu Pasar untuk mulai simulasi.</div>';
+  }
+  
+  let currentTotal = state.cash + totalAssetVal;
+  let portfolioEl = document.getElementById('totalPortfolio');
+  portfolioEl.textContent = formatRupiah(currentTotal);
+
+  if (lastTotalPortfolio > 0 && currentTotal !== lastTotalPortfolio) {
+    portfolioEl.classList.remove('flash-up', 'flash-down');
+    void portfolioEl.offsetWidth; 
+    if (currentTotal > lastTotalPortfolio) {
+      portfolioEl.classList.add('flash-up');
+    } else {
+      portfolioEl.classList.add('flash-down');
+    }
+    setTimeout(() => portfolioEl.classList.remove('flash-up', 'flash-down'), 400);
+  }
+  lastTotalPortfolio = currentTotal;
+
+  let baseModal = state.totalDeposited || 0;
+  let pnl = currentTotal - baseModal;
+  let pnlPercent = baseModal > 0 ? ((pnl / baseModal) * 100).toFixed(2) : '0.00';
+  let pnlEl = document.getElementById('pnlIndicator');
+
+  if (pnl >= 0) {
+    pnlEl.className = 'pnl-badge pnl-up';
+    pnlEl.textContent = `▲ +${formatRupiah(pnl)} (+${pnlPercent}%)`;
+  } else {
+    pnlEl.className = 'pnl-badge pnl-down';
+    pnlEl.textContent = `▼ -${formatRupiah(Math.abs(pnl))} (${pnlPercent}%)`;
+  }
+}
+
+function openTrade(symbol) {
+  selectedAsset = market.find(m => m.symbol === symbol);
+  document.getElementById('tradeAssetName').textContent = selectedAsset.name + ' (' + selectedAsset.symbol + ')';
+  document.getElementById('tradeAssetPrice').textContent = formatRupiah(selectedAsset.price);
+  document.getElementById('tradeMsg').textContent = '';
+  document.getElementById('tradeAmount').value = 0.00001;
+  updateMountainChart();
+  updateTrendBars();
+  switchTab('trade');
+}
+
+function executeTrade(type) {
+  let qty = parseFloat(document.getElementById('tradeAmount').value);
+  let msg = document.getElementById('tradeMsg');
+  
+  if(isNaN(qty) || qty <= 0) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = 'Masukkan jumlah unit yang valid.';
+    return;
+  }
+  
+  let totalCost = qty * selectedAsset.price;
+  
+  if(type === 'buy') {
+    if(totalCost > state.cash) {
+      msg.style.color = 'var(--red)';
+      msg.textContent = 'Saldo Kas Virtual tidak mencukupi!';
+      return;
+    }
+    state.cash -= totalCost;
+    state.holdings[selectedAsset.symbol] = (state.holdings[selectedAsset.symbol] || 0) + qty;
+    msg.style.color = 'var(--green)';
+    msg.textContent = `Berhasil membeli ${qty} ${selectedAsset.symbol}!`;
+  } else {
+    let currentQty = state.holdings[selectedAsset.symbol] || 0;
+    if(qty > currentQty) {
+      msg.style.color = 'var(--red)';
+      msg.textContent = 'Jumlah aset yang ingin dijual melebihi kepemilikan Anda!';
+      return;
+    }
+    state.cash += totalCost;
+    state.holdings[selectedAsset.symbol] -= qty;
+    msg.style.color = 'var(--green)';
+    msg.textContent = `Berhasil menjual ${qty} ${selectedAsset.symbol}!`;
+  }
+  
+  saveState();
+  renderPortfolio();
+}
+
+checkSession();
+</script>
+
+</body>
+</html>
